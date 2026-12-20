@@ -1,4 +1,19 @@
-(function () {
+/*
+ * The settings file is loaded with a unique address on every visit. The host tells browsers they
+ * may keep files for an hour or more, and a stale copy would show an old version number and date.
+ */
+(function loadSettings() {
+  var started = false;
+  function go() { if (!started) { started = true; start(); } }
+  var s = document.createElement("script");
+  s.src = "assets/js/config.js?t=" + Date.now();
+  s.onload = go;
+  s.onerror = go; // no settings: the page still works with the defaults in the HTML
+  document.head.appendChild(s);
+  setTimeout(go, 4000); // very slow network: don't hold the page back
+})();
+
+function start() {
   "use strict";
 
   var cfg = window.RICHBAKE_DOWNLOAD || {};
@@ -178,4 +193,4 @@
     }, { rootMargin: "0px 0px -8% 0px" });
     revealItems.forEach(function (el) { ro.observe(el); });
   }
-})();
+}
