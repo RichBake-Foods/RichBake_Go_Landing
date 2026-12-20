@@ -12,7 +12,7 @@ window.RICHBAKE_DOWNLOAD = {
 
   // Shown under the download button. Match these to the file you uploaded.
   version: "1.0.0",
-  updated: "2026-12-20", // YYYY-MM-DD
+  updated: "2026-12-21", // YYYY-MM-DD
   // Leave empty ("") to have the page read the size from the file itself
   // (works when the file sits next to this page).
   size: "",
