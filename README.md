@@ -16,7 +16,7 @@ download-page/
 │   └── brand/              logo, icons and the WhatsApp link preview picture
 ├── downloads/              ← put RichBake-Go.apk here
 ├── tools/build_images.py   rebuilds icons + link preview from the brand files
-├── _headers                file settings for Netlify / Cloudflare Pages
+├── _headers                file settings (Netlify / Cloudflare Pages format)
 ├── vercel.json             file settings for Vercel
 └── .htaccess               file settings for Apache / cPanel hosting
 ```
@@ -57,19 +57,91 @@ To host the file somewhere else instead (for example cloud storage), set `apkUrl
 
 Edit `assets/js/config.js`: `version`, `updated`, and your support phone / WhatsApp number.
 
-## 4. Put it online
+## 4. Put it online (GitHub → Pxxl → Namecheap cPanel)
 
-Any of these work. Upload the whole `download-page` folder.
+The page is hosted on **Pxxl** from its own GitHub repository, like the API. Its address is a subdomain
+of `richbakefoods.com`, which is managed in **Namecheap cPanel**. The examples below use
+`download.richbakefoods.com`; swap in the name you chose.
 
-| Host | How | Notes |
+The page can go live before the app file exists. Until `downloads/RichBake-Go.apk` is added, it
+dims the download buttons and says "The download isn't ready yet".
+
+### 4.1 Push to GitHub
+
+1. On GitHub, create a new **empty** repository (no README, no .gitignore), for example `richbake-download-page`.
+2. From inside `download-page`:
+
+   ```bash
+   git init
+   git add .
+   git commit -m "Download page for RichBake Go"
+   git branch -M main
+   git remote add origin https://github.com/<your-account>/richbake-download-page.git
+   git push -u origin main
+   ```
+
+GitHub refuses any single file over 100 MB, and warns above 50 MB. If the app file grows past
+100 MB, host it elsewhere (for example GitHub Releases) and point `apkUrl` in `config.js` at it.
+
+### 4.2 Host it on Pxxl
+
+1. In Pxxl, create a new project from the GitHub repository.
+2. It is a plain static site: **no install or build command**, and the output folder is the
+   repository root (`/` or `.`).
+3. Deploy, then open the Pxxl address it gives you to check the page loads.
+4. In the project's domain settings, add `download.richbakefoods.com`. Pxxl then shows **two
+   records**: a **CNAME** target ending in `.dns.pxxl.app`, and a **TXT** value starting with `pxxl-verify=`.
+   Every project and domain gets its own values: never reuse the `api` ones.
+
+### 4.3 Connect the subdomain in Namecheap cPanel
+
+1. Namecheap → **Hosting List** → **Go to cPanel** → **Zone Editor** → `richbakefoods.com` → **Manage**.
+2. **+ Add Record → CNAME**
+   - **Name:** `download`
+   - **Record:** the `….dns.pxxl.app` target from Pxxl
+3. **+ Add Record → TXT**
+   - **Name:** `_pxxl-challenge.download`
+   - **Record:** the `pxxl-verify=…` value from Pxxl
+4. Back in Pxxl, click **Verify**. It can take a few minutes up to a few hours for the records to be
+   seen. Once verified, Pxxl turns on https.
+
+The finished zone looks like the existing `api` subdomain:
+
+| Name | Type | Record |
 |---|---|---|
-| **Netlify** | Drag the folder onto app.netlify.com/drop | `_headers` is picked up automatically. |
-| **Cloudflare Pages** | Upload the folder as a direct upload project | `_headers` works. Single files are limited to 25 MB, so host the APK elsewhere if it is larger. |
-| **Vercel** | `npx vercel` inside the folder | `vercel.json` is picked up automatically. |
-| **cPanel / Apache** | Upload into `public_html` or a subdomain folder | `.htaccess` is picked up automatically. |
-| **Nginx** (same server as the API) | Serve the folder as a static site | Add the snippet below. |
+| `api.richbakefoods.com.` | CNAME | `<api target>.dns.pxxl.app` |
+| `_pxxl-challenge.api.richbakefoods.com.` | TXT | `pxxl-verify=<api value>` |
+| `download.richbakefoods.com.` | CNAME | `<new target>.dns.pxxl.app` |
+| `_pxxl-challenge.download.richbakefoods.com.` | TXT | `pxxl-verify=<new value>` |
 
-A short address such as `https://get.richbakefoods.com` or `https://richbakefoods.com/app` is easiest for reps.
+> Create the subdomain **only in Zone Editor**. Don't use cPanel's **Subdomains** (or **Domains →
+> Create a New Domain**) page: it adds an **A** record pointing at the Namecheap hosting, and a
+> CNAME can't share a name with another record. If one was made there by mistake, delete the `A`
+> record named `download` in Zone Editor before adding the CNAME.
+
+### 4.4 Check the app file is sent correctly
+
+After the app file is uploaded and deployed, run:
+
+```bash
+curl -I https://download.richbakefoods.com/downloads/RichBake-Go.apk
+```
+
+The `content-type` line should say `application/vnd.android.package-archive`. If it says something
+else (for example `application/octet-stream` or `application/zip`), Pxxl isn't using the `_headers` file.
+Look in the Pxxl project settings for custom headers or MIME types and set it for `.apk` files there.
+Most Android phones still install from `application/octet-stream`, but test on a phone to be sure.
+
+### Other hosts
+
+The page works on any static host. The repository already includes the file settings for each:
+
+| Host | Settings file |
+|---|---|
+| Netlify / Cloudflare Pages | `_headers` (Cloudflare Pages limits single files to 25 MB) |
+| Vercel | `vercel.json` |
+| cPanel / Apache | `.htaccess` |
+| Nginx | add the snippet below |
 
 Nginx snippet:
 
@@ -91,7 +163,8 @@ save it as a `.zip` or a text file and it won't install.
 1. Raise `version` in `frontend/mobile/app.json`, then build (step 1).
 2. Replace `downloads/RichBake-Go.apk` with the new file (keep the same name so the link never changes).
 3. Update `version` and `updated` in `assets/js/config.js`.
-4. Upload again and tell reps to download from the same link and tap **Update**.
+4. Commit and push to GitHub. Pxxl redeploys from the push; if it doesn't, click **Redeploy** in the Pxxl project.
+5. Tell reps to download from the same link and tap **Update**.
 
 ## Preview on your computer
 
