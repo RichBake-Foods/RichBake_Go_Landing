@@ -1,0 +1,14 @@
+# Apache / cPanel hosting: make phones treat the file as an Android app, and never serve an old copy.
+AddType application/vnd.android.package-archive .apk
+
+<FilesMatch "\.apk$">
+  Header set Content-Disposition "attachment"
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+
+<Files "config.js">
+  Header set Cache-Control "no-cache"
+</Files>
+
+Header set X-Content-Type-Options "nosniff"
+Header set X-Robots-Tag "noindex"
